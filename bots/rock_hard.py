@@ -19,6 +19,7 @@ VERSION: str = "v0.1.0"
 from resources import *
 from typing import List, Dict, Set, NamedTuple
 from enum import Enum
+import math
 
 # ******************** type declarations **********************
 
@@ -74,12 +75,12 @@ class RPSEngine:
         # through every single call
         self.board = None
 
-        # used for our negamax ALGOrithm (RIP, Mateo O. Algo)
+        # used for our Negamax Algorithm (RIP, Mateo O. Algo)
         self.side_to_move = Side.US
 
         # we precompute all 81 square's movesets, which is simple because
-        # eveyr piece is a king in movement
-        # this way its like way faster since its just a simple lookup during
+        # every piece is a king in movement
+        # this way its like way faster since it's just a simple lookup during
         # search, similar to the "magic bitboards" approach for chess engines
         self.movesets: List[List[Set[Square]]] = [
             [set() for _ in range(9)] for _ in range(9)
@@ -145,7 +146,19 @@ class RPSEngine:
         
 
     def evaluate(self) -> float:
-        pass
+        my_total_piece_weight = 0
+        opp_total_piece_weight = 0
+        for i in range(9):
+            for j in range(9):
+                piece = self.board[i][j]
+                if piece == State.myPaper or piece == State.myRock or piece == State.myScissors:
+                    distance_squared_to_target = ((9 - i) ** 2) + ((9 - j) ** 2)
+                    my_total_piece_weight += 1 * 12-(math.sqrt(distance_squared_to_target))
+                elif piece == State.opRock or piece == State.opScissors or piece == State.opPaper:
+                    distance_squared_to_target = (i ** 2 + j ** 2)
+                    opp_total_piece_weight += 1 * (12-math.sqrt(distance_squared_to_target))
+
+        return my_total_piece_weight - opp_total_piece_weight
 
     """recursive alpha-beta negamax dfs algorithm, returns search score"""
     def negamax(self, is_root: bool, depth: int, alpha: float, beta: float) -> float:
