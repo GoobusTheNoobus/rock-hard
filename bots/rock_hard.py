@@ -62,6 +62,7 @@ CAPTURES = {
 
 # ******************** engine constants **********************
 
+# put constants related to search or eval here
 
 # ******************** engine implementation ********************
 class RPSEngine:
@@ -121,4 +122,8 @@ class RPSEngine:
 
         return moves
 
+    def evaluate(self) -> int:
+        pass
 
+    def negamax(self, alpha: int, beta: int) -> int:
+        pass
