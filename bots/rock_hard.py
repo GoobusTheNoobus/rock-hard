@@ -63,6 +63,8 @@ CAPTURES = {
 # ******************** engine constants **********************
 
 # put constants related to search or eval here
+INFINITY = float("inf")
+CHECKMATE_SCORE: float = 100
 
 # ******************** engine implementation ********************
 class RPSEngine:
@@ -116,14 +118,66 @@ class RPSEngine:
             moveset = self.movesets[squ.row][squ.col]
             piece = self.board[squ.row][squ.col]
             for dst in moveset:
+                corner = 0 if self.side_to_move == Side.US else 9
+
+                # disallow our own pieces from moving into the corner
+                if dst.row == corner and dst.col == corner:
+                    continue
+
                 piece_there = self.board[dst.row][dst.col]
                 if piece_there == State.empty or piece_there == CAPTURES[piece]:
                     moves.append(Move(squ, dst))
 
         return moves
 
-    def evaluate(self) -> int:
+    """returns the captured state"""
+    def do_move(self, move: Move) -> State:
+        captured = self.board[move.src.row][move.src.col]
+        self.board[move.dst.row][move.dst.col] = self.board[move.src.row][move.src.col]
+        self.board[move.src.row][move.src.col] = State.empty
+
+        return captured
+
+    """undos a move"""
+    def undo_move(self, move: Move, captured: State) -> State:
+        self.board[move.src.row][move.src.col] = self.board[move.dst.row][move.dst.col]
+        self.board[move.dst.row][move.dst.col] = captured
+        
+
+    def evaluate(self) -> float:
         pass
 
-    def negamax(self, alpha: int, beta: int) -> int:
-        pass
+    """recursive alpha-beta negamax dfs algorithm, returns search score"""
+    def negamax(self, is_root: bool, depth: int, alpha: float, beta: float) -> float:
+
+        # leaf node
+        if depth == 0:
+            return self.evaluate()
+
+        moves = self.movegen()
+        if len(moves) == 0:
+            return -CHECKMATE_SCORE
+
+        best_score = -INFINITY
+        
+        # iterate moves
+        for move in moves:
+            captured = self.do_move(move)
+
+            score = -self.negamax(depth - 1, -beta, -alpha)
+
+            self.undo_move(move, captured)
+
+            if score >best_score:
+                best_score = score
+
+            alpha = max(score, alpha)
+
+            if alpha >= beta:
+                break
+
+        return best_score 
+
+        
+
+
