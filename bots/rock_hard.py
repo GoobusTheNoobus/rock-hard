@@ -16,9 +16,9 @@ Copyright (C) 2026 David Huang, Ryan Xie
 """
 VERSION: str = "v0.1.0"
 
-from resources import State
-from typing import List, Dict, Set
-from collections import namedtuple
+from resources import *
+from typing import List, Dict, Set, NamedTuple
+from enum import Enum
 
 # ******************** type declarations **********************
 
@@ -26,16 +26,20 @@ from collections import namedtuple
 type Board = List[List[State]]
 
 # represents a coordinate pair, pretty neat because regular tuples supplied by the 
-# external caller can be implicitly converted to this type
-class Square(namedtuple):
+# external caller can be easily converted to this type
+class Square(NamedTuple):
     row: int
     col: int
 
 # from square and to square, also very nicely convertable from regular raw dumb 
 # pythonic autistic tuples
-class Move(namedtuple):
+class Move(NamedTuple):
     src: Square
     dst: Square
+
+class Side(Enum):
+    US = 0
+    OP = 1
 
 # ******************** misc constants ********************
 
@@ -45,6 +49,16 @@ MOVE_VECTORS = [
 	(0, -1),           (0, 1),
 	(1, -1),  (1, 0),  (1, 1),
 ]
+MY_STATES = {State.myPaper, State.myRock, State.myScissors}
+OPP_STATES = {State.opPaper, State.opRock, State.opScissors}
+CAPTURES = {
+    State.myPaper: State.opRock, 
+    State.myRock: State.opScissors, 
+    State.myScissors: State.opPaper,
+    State.opPaper: State.myRock,
+    State.opRock: State.myScissors,
+    State.opScissors: State.myPaper    
+}
 
 # ******************** engine constants **********************
 
@@ -53,17 +67,23 @@ MOVE_VECTORS = [
 class RPSEngine:
 
     def __init__(self) -> None:
+        # none initially. we keep a state so we can avoid passing arguments 
+        # through every single call
+        self.board = None
+
+        # used for our negamax ALGOrithm (RIP, Mateo O. Algo)
+        self.side_to_move = Side.US
+
         # we precompute all 81 square's movesets, which is simple because
         # eveyr piece is a king in movement
         # this way its like way faster since its just a simple lookup during
         # search, similar to the "magic bitboards" approach for chess engines
         self.movesets: List[List[Set[Square]]] = [
-            dict() for _ in range(9)
+            [set() for _ in range(9)] for _ in range(9)
         ]
 
         for row in range(9):
             for col in range(9):
-                self.movesets[new_row][new_col] = []
                 for vec in MOVE_VECTORS:
                     new_row = row + vec[0]
                     new_col = col + vec[1]
@@ -71,23 +91,34 @@ class RPSEngine:
                     if new_row < 0 or new_row >= 9 or new_col < 0 or new_col >= 9:
                         continue
                         
-                    self.movesets[new_row][new_col].add(Square(new_row, new_col))
+                    self.movesets[row][col].add(Square(new_row, new_col))
                     
     """
-    generates legal moves
+    generates legal moves, supports both sides
     """
-    def movegen(self, board: Board) -> List[Move]:
+    def movegen(self) -> List[Move]:
         
         # cleanly gets all our pieces coords
         pieces = {
             Square(r, c)
-            for r, row in enumerate(board)
+            for r, row in enumerate(self.board)
             for c, tile in enumerate(row)
-            if tile in (State.myRock, State.myPaper, State.myScissors)
+            if tile in (
+                MY_STATES if self.side == Side.US 
+                else OPP_STATES
+            )
         }
+
+        moves: List[Move] = []
 
         for squ in pieces:
             moveset = self.movesets[squ.row][squ.col]
-            # TODO: finish
+            piece = self.board[squ.row][squ.col]
+            for dst in moveset:
+                piece_there = self.board[dst.row][dst.col]
+                if piece_there == State.empty or piece_there == CAPTURES[piece]:
+                    moves.append(Move(squ, dst))
+
+        return moves
 
 
