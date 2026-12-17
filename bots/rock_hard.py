@@ -148,15 +148,24 @@ class RPSEngine:
     def evaluate(self) -> float:
         my_total_piece_weight = 0
         opp_total_piece_weight = 0
+        matrix_of_values = [
+            [8, 8, 8, 8, 8, 8, 8, 8, 8],
+            [7, 7, 7, 7, 7, 7, 7, 7, 8],
+            [6, 6, 6, 6, 6, 6, 6, 7, 8],
+            [5, 5, 5, 5, 5, 5, 6, 7, 8],
+            [4, 4, 4, 4, 4, 5, 6, 7, 8],
+            [3, 3, 3, 3, 4, 5, 6, 7, 8],
+            [2, 2, 2, 3, 4, 5, 6, 7, 8],
+            [1, 1, 2, 3, 4, 5, 6, 7, 8],
+            [0, 1, 2, 3, 4, 5, 6, 7, 8]
+        ]
         for i in range(9):
             for j in range(9):
                 piece = self.board[i][j]
                 if piece == State.myPaper or piece == State.myRock or piece == State.myScissors:
-                    distance_squared_to_target = ((9 - i) ** 2) + ((9 - j) ** 2)
-                    my_total_piece_weight += 1 * 12-(math.sqrt(distance_squared_to_target))
+                    my_total_piece_weight += matrix_of_values[i][j]
                 elif piece == State.opRock or piece == State.opScissors or piece == State.opPaper:
-                    distance_squared_to_target = (i ** 2 + j ** 2)
-                    opp_total_piece_weight += 1 * (12-math.sqrt(distance_squared_to_target))
+                    opp_total_piece_weight += 8 - matrix_of_values[i][j]
 
         return my_total_piece_weight - opp_total_piece_weight
 
